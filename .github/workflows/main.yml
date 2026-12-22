@@ -7,15 +7,20 @@ jobs:
     name: Build Lint
     timeout-minutes: 30
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout code
+        uses: actions/checkout@v7
+
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
+
       - name: Run shellcheck
         run: |
           shellcheck build.sh test.sh
+
   build-linux:
     name: Build Linux
     timeout-minutes: 30
@@ -24,16 +29,21 @@ jobs:
       matrix:
         arch: [x86_64, arm64, riscv64]
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout code
+        uses: actions/checkout@v7
+
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y nasm gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
             gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu
+
       - name: Build Kernie
         run: |
           ARCH=${{ matrix.arch }} ./build.sh
+
       - name: Report size
         if: always()
         run: |
@@ -48,14 +58,17 @@ jobs:
               fi
             done
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+
+      - name: Upload kernel images
         if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: kernie-${{ matrix.arch }}
           path: |
             os.bin
             kernel.elf
           if-no-files-found: ignore
+
   build-macos:
     name: Build macOS
     timeout-minutes: 30
@@ -64,15 +77,20 @@ jobs:
       matrix:
         arch: [x86_64, arm64, riscv64]
     runs-on: macos-latest
+
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout code
+        uses: actions/checkout@v7
+
       - name: Install dependencies
         run: |
           brew install nasm x86_64-elf-gcc x86_64-elf-binutils aarch64-elf-gcc aarch64-elf-binutils \
             riscv64-elf-gcc riscv64-elf-binutils
+
       - name: Build Kernie
         run: |
           ARCH=${{ matrix.arch }} ./build.sh
+
   build-toolchain:
     name: Build Toolchain
     timeout-minutes: 30
@@ -82,26 +100,35 @@ jobs:
         gcc-version: [12, 13, 14]
     runs-on: ubuntu-latest
     container: gcc:${{ matrix.gcc-version }}
+
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout code
+        uses: actions/checkout@v7
+
       - name: Install dependencies
         run: |
           apt-get update && apt-get install -y -q nasm
+
       - name: Build Kernie
         run: |
           ./build.sh
+
   build-test:
     name: Build Test
     timeout-minutes: 30
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout code
+        uses: actions/checkout@v7
+
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y nasm gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
             gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu \
             qemu-system-x86 qemu-system-arm qemu-system-misc
+
       - name: Run tests
         shell: bash
         env:
@@ -109,6 +136,7 @@ jobs:
           CMD_WAIT: 2
         run: |
           ./test.sh | tee test-results.txt
+
       - name: Report tests
         if: always()
         run: |
@@ -119,8 +147,10 @@ jobs:
             cat test-results.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+
+      - name: Upload test results
         if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: test-results.txt
